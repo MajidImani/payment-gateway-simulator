@@ -1,0 +1,225 @@
+{
+  "info": {
+    "name": "Payment Gateway API",
+    "description": "Payment Gateway Microservices API Collection",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "payment_service_url",
+      "value": "https://localhost:5001"
+    },
+    {
+      "key": "gateway_service_url",
+      "value": "https://localhost:5002"
+    }
+  ],
+  "item": [
+    {
+      "name": "Payment Service",
+      "item": [
+        {
+          "name": "Get Token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"terminalNo\": \"TERM001\",\n  \"amount\": 150000,\n  \"redirectUrl\": \"http://localhost:3000/callback\",\n  \"reservationNumber\": \"RES001\",\n  \"phoneNumber\": \"09123456789\"\n}"
+            },
+            "url": {
+              "raw": "{{payment_service_url}}/api/payment/get-token",
+              "protocol": "https",
+              "host": [
+                "localhost"
+              ],
+              "port": "5001",
+              "path": [
+                "api",
+                "payment",
+                "get-token"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  var jsonData = pm.response.json();",
+                  "  pm.environment.set('token', jsonData.token);",
+                  "  pm.test('Token generated successfully', function() {",
+                  "    pm.expect(jsonData.isSuccess).to.be.true;",
+                  "    pm.expect(jsonData.token).to.exist;",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify Payment",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"{{token}}\",\n  \"appCode\": \"APP001\"\n}"
+            },
+            "url": {
+              "raw": "{{payment_service_url}}/api/payment/verify",
+              "protocol": "https",
+              "host": [
+                "localhost"
+              ],
+              "port": "5001",
+              "path": [
+                "api",
+                "payment",
+                "verify"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Gateway Service",
+      "item": [
+        {
+          "name": "Process Payment",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{gateway_service_url}}/api/gateway/pay/{{token}}",
+              "protocol": "https",
+              "host": [
+                "localhost"
+              ],
+              "port": "5002",
+              "path": [
+                "api",
+                "gateway",
+                "pay",
+                "{{token}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Test Flows",
+      "item": [
+        {
+          "name": "1. Complete Flow",
+          "item": [
+            {
+              "name": "Step 1: Get Token",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"terminalNo\": \"TERM001\",\n  \"amount\": 100000,\n  \"redirectUrl\": \"http://localhost:3000/callback\",\n  \"reservationNumber\": \"RES{{$timestamp}}\",\n  \"phoneNumber\": \"09123456789\"\n}"
+                },
+                "url": {
+                  "raw": "{{payment_service_url}}/api/payment/get-token",
+                  "protocol": "https",
+                  "host": [
+                    "localhost"
+                  ],
+                  "port": "5001",
+                  "path": [
+                    "api",
+                    "payment",
+                    "get-token"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Step 2: Process Payment",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{gateway_service_url}}/api/gateway/pay/{{token}}",
+                  "protocol": "https",
+                  "host": [
+                    "localhost"
+                  ],
+                  "port": "5002",
+                  "path": [
+                    "api",
+                    "gateway",
+                    "pay",
+                    "{{token}}"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Step 3: Verify Payment",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"token\": \"{{token}}\",\n  \"appCode\": \"APP001\"\n}"
+                },
+                "url": {
+                  "raw": "{{payment_service_url}}/api/payment/verify",
+                  "protocol": "https",
+                  "host": [
+                    "localhost"
+                  ],
+                  "port": "5001",
+                  "path": [
+                    "api",
+                    "payment",
+                    "verify"
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
