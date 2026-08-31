@@ -8,6 +8,7 @@ namespace PaymentService.Application.Services;
 public interface IPaymentService
 {
     Task<GetTokenResponse> GetTokenAsync(GetTokenRequest request);
+    Task<ValidateTokenResponse> ValidateTokenAsync(Guid token);
     Task<VerifyResponse> VerifyAsync(VerifyRequest request);
     Task<bool> UpdateStatusAsync(UpdateStatusRequest request);
     Task ExpireOldTransactionsAsync();

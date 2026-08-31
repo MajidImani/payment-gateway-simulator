@@ -7,13 +7,13 @@
 ```bash
 # 1. Clone the repository
 git clone <repository-url>
-cd PaymentGateway
+cd payment-gateway-simulator
 
-# 2. Build and run with Docker Compose
-docker-compose up -d
+# 2. Build and run with Docker Compose (SQL Server + RabbitMQ + all services)
+docker-compose up -d --build
 
 # 3. Verify services are running
-docker ps
+docker-compose ps
 
 # 4. Check logs
 docker-compose logs -f
@@ -21,6 +21,12 @@ docker-compose logs -f
 # 5. Stop services
 docker-compose down
 ```
+
+**سرویس‌ها پس از اجرا:**
+- Payment API: http://localhost:5001/swagger
+- Gateway API: http://localhost:5002/swagger
+- RabbitMQ UI: http://localhost:15672 (guest/guest)
+- SQL Server: localhost:1433 (sa / PaymentGateway@123)
 
 ✅ **مزایا:**
 - تمام وابستگی ها شامل می شود
@@ -166,9 +172,9 @@ curl http://localhost:15672/api/overview \
 ### 2. بررسی Databases
 
 ```bash
-# Check if databases created
-ls -la src/PaymentService/payment.db
-ls -la src/GatewayService/gateway.db
+# SQL Server - بررسی وجود دیتابیس‌ها (با sqlcmd یا SSMS)
+# PaymentDB → جدول Transactions
+# GatewayDB → جدول PaymentLogs
 ```
 
 ### 3. بررسی RabbitMQ
@@ -349,13 +355,9 @@ Notification Service:
 ### Database Inspection
 
 ```bash
-# SQLite Query
-sqlite3 src/PaymentService/payment.db
-
-# Inside SQLite CLI:
-sqlite> SELECT * FROM Transactions;
-sqlite> SELECT * FROM Transactions WHERE Status = 3; -- Expired
-sqlite> .quit
+# SQL Server - با sqlcmd (Windows)
+sqlcmd -S . -d PaymentDB -Q "SELECT Id, Token, Status, Amount FROM Transactions"
+sqlcmd -S . -d PaymentDB -Q "SELECT * FROM Transactions WHERE Status = 3"  # Expired
 ```
 
 ---
@@ -395,17 +397,18 @@ taskkill /PID <PID> /F
 app.Run("https://localhost:5001");  // Change 5001 to different port
 ```
 
-### مشکل 3: Database Lock
+### مشکل 3: Database Connection Failed
 
 ```
-Error: database is locked
+Error: Cannot connect to SQL Server
 ```
 
 **حل:**
 ```bash
-# Delete database file and recreate
-rm src/PaymentService/payment.db
-dotnet ef database create
+# Docker: مطمئن شوید sqlserver healthy است
+docker-compose ps
+
+# Local: SQL Server را اجرا کنید و Connection String را در appsettings بررسی کنید
 ```
 
 ### مشکل 4: Certificate Error

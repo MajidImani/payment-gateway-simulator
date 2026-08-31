@@ -10,6 +10,7 @@ var rabbitMQConfig = builder.Configuration.GetSection("RabbitMQ").Get<RabbitMQCo
 var notificationSettings = builder.Configuration.GetSection("Notification").Get<NotificationSettings>() ?? new NotificationSettings();
 builder.Services.AddSingleton(rabbitMQConfig);
 builder.Services.AddSingleton(notificationSettings);
+builder.Services.AddSingleton<IProcessedEventTracker, ProcessedEventTracker>();
 builder.Services.AddScoped<IPaymentEventConsumer, PaymentEventConsumer>();
 
 var app = builder.Build();

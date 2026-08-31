@@ -1,6 +1,7 @@
 using MediatR;
 using PaymentService.Application.DTOs;
 using PaymentService.Application.UseCases.CreatePaymentToken;
+using PaymentService.Application.UseCases.ValidatePaymentToken;
 using PaymentService.Application.UseCases.VerifyPayment;
 using PaymentService.Application.UseCases.UpdatePaymentStatus;
 using PaymentService.Application.UseCases.ExpireTransactions;
@@ -47,6 +48,23 @@ public class PaymentApplicationService : IPaymentService
             {
                 IsSuccess = false,
                 Message = "خطا در ایجاد توکن"
+            };
+        }
+    }
+
+    public async Task<ValidateTokenResponse> ValidateTokenAsync(Guid token)
+    {
+        try
+        {
+            return await _mediator.Send(new ValidatePaymentTokenRequest { Token = token });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error in ValidateTokenAsync");
+            return new ValidateTokenResponse
+            {
+                IsValid = false,
+                Message = "خطا در اعتبارسنجی توکن"
             };
         }
     }

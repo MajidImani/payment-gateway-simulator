@@ -1,6 +1,21 @@
 version: '3.8'
 
 services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: payment-gateway-sqlserver
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "PaymentGateway@123"
+    ports:
+      - "1433:1433"
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P 'PaymentGateway@123' -C -Q 'SELECT 1' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
   rabbitmq:
     image: rabbitmq:3.12-management
     container_name: payment-gateway-rabbitmq
@@ -11,7 +26,7 @@ services:
       - "5672:5672"
       - "15672:15672"
     healthcheck:
-      test: [ "CMD", "rabbitmq-diagnostics", "-q", "ping" ]
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
       interval: 30s
       timeout: 10s
       retries: 5
@@ -24,13 +39,20 @@ services:
     ports:
       - "5001:5001"
     environment:
-      - ASPNETCORE_ENVIRONMENT=Production
-      - ASPNETCORE_URLS=https://+:5001
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://+:5001
+      ConnectionStrings__DefaultConnection: "Server=sqlserver;Database=PaymentDB;User Id=sa;Password=PaymentGateway@123;TrustServerCertificate=true;"
+      RabbitMQ__Host: rabbitmq
+      RabbitMQ__Port: 5672
+      RabbitMQ__Username: guest
+      RabbitMQ__Password: guest
+      Api__BaseUrl: http://payment-service:5001
+      Api__GatewayServiceUrl: http://gateway-service:5002
     depends_on:
+      sqlserver:
+        condition: service_healthy
       rabbitmq:
         condition: service_healthy
-    volumes:
-      - ./data/payment:/app/data
 
   gateway-service:
     build:
@@ -40,12 +62,16 @@ services:
     ports:
       - "5002:5002"
     environment:
-      - ASPNETCORE_ENVIRONMENT=Production
-      - ASPNETCORE_URLS=https://+:5002
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://+:5002
+      ConnectionStrings__DefaultConnection: "Server=sqlserver;Database=GatewayDB;User Id=sa;Password=PaymentGateway@123;TrustServerCertificate=true;"
+      Api__BaseUrl: http://gateway-service:5002
+      Api__PaymentServiceUrl: http://payment-service:5001
     depends_on:
-      - payment-service
-    volumes:
-      - ./data/gateway:/app/data
+      sqlserver:
+        condition: service_healthy
+      payment-service:
+        condition: service_started
 
   notification-service:
     build:
@@ -53,7 +79,15 @@ services:
       dockerfile: src/NotificationService/Dockerfile
     container_name: notification-service
     environment:
-      - ASPNETCORE_ENVIRONMENT=Production
+      ASPNETCORE_ENVIRONMENT: Production
+      RabbitMQ__Host: rabbitmq
+      RabbitMQ__Port: 5672
+      RabbitMQ__Username: guest
+      RabbitMQ__Password: guest
+      Notification__MaxRetryAttempts: 3
+      Notification__IdempotencyCacheMinutes: 60
     depends_on:
       rabbitmq:
         condition: service_healthy
+      payment-service:
+        condition: service_started

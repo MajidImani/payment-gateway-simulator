@@ -1,3 +1,4 @@
+using System.Net.Http.Json;
 using GatewayService.Application.DTOs;
 using GatewayService.Domain.Entities;
 using GatewayService.Domain.Repositories;
@@ -34,7 +35,26 @@ public class GatewayApplicationService : IGatewayService
     {
         try
         {
-            var response = new PaymentPayResponse { Token = token };
+            var validation = await ValidateTokenAsync(token);
+            if (!validation.IsValid)
+            {
+                return new PaymentPayResponse
+                {
+                    IsSuccess = false,
+                    Token = token,
+                    Amount = validation.Amount,
+                    RedirectUrl = validation.RedirectUrl,
+                    Message = validation.Message
+                };
+            }
+
+            var response = new PaymentPayResponse
+            {
+                Token = token,
+                Amount = validation.Amount,
+                RedirectUrl = validation.RedirectUrl
+            };
+
             var isSuccessful = Random.Shared.NextDouble() < _gatewaySettings.SuccessRate;
             var paymentServiceUrl = _apiSettings.PaymentServiceUrl;
 
@@ -79,6 +99,52 @@ public class GatewayApplicationService : IGatewayService
                 IsSuccess = false,
                 Token = token,
                 Message = "خطای پرداخت"
+            };
+        }
+    }
+
+    private async Task<ValidateTokenResponse> ValidateTokenAsync(Guid token)
+    {
+        try
+        {
+            var response = await _httpClient.GetAsync(
+                $"{_apiSettings.PaymentServiceUrl}/api/payment/validate/{token}");
+
+            if (response.IsSuccessStatusCode)
+            {
+                var validation = await response.Content.ReadFromJsonAsync<ValidateTokenResponse>();
+                return validation ?? new ValidateTokenResponse
+                {
+                    IsValid = false,
+                    Message = "پاسخ نامعتبر از Payment Service"
+                };
+            }
+
+            if (response.StatusCode == System.Net.HttpStatusCode.BadRequest)
+            {
+                var validation = await response.Content.ReadFromJsonAsync<ValidateTokenResponse>();
+                if (validation != null)
+                {
+                    return validation;
+                }
+            }
+
+            _logger.LogError("Token validation failed with status {StatusCode} for token: {Token}",
+                response.StatusCode, token);
+
+            return new ValidateTokenResponse
+            {
+                IsValid = false,
+                Message = "خطا در اعتبارسنجی توکن"
+            };
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error validating token: {Token}", token);
+            return new ValidateTokenResponse
+            {
+                IsValid = false,
+                Message = "خطا در ارتباط با Payment Service"
             };
         }
     }

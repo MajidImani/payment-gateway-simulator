@@ -41,6 +41,27 @@ public class PaymentController : ControllerBase
         return Ok(response);
     }
 
+    [HttpGet("validate/{token:guid}")]
+    public async Task<IActionResult> ValidateToken(Guid token)
+    {
+        if (token == Guid.Empty)
+        {
+            return BadRequest(new ValidateTokenResponse
+            {
+                IsValid = false,
+                Message = "توکن نامعتبر است"
+            });
+        }
+
+        var response = await _paymentService.ValidateTokenAsync(token);
+        if (!response.IsValid)
+        {
+            return BadRequest(response);
+        }
+
+        return Ok(response);
+    }
+
     [HttpPost("verify")]
     public async Task<IActionResult> Verify([FromBody] VerifyRequest request)
     {
