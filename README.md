@@ -86,8 +86,6 @@ Recurring Job هر 30 ثانیه تراکنش‌های Pending که بیش از 
 
 - [SETUP_GUIDE.md](SETUP_GUIDE.md) — راه‌اندازی تفصیلی و Troubleshooting
 - [ARCHITECTURE.md](ARCHITECTURE.md) — تصمیمات معماری و trade-offها
-- [docs/interview-feedback-response.docx](docs/interview-feedback-response.docx) — پاسخ صادقانه بازخورد (Word)
-- [docs/interview-feedback-response.pdf](docs/interview-feedback-response.pdf) — پاسخ صادقانه بازخورد (PDF)
 - [PaymentGateway.postman_collection.json](PaymentGateway.postman_collection.json) — مجموعه Postman
 
 ## Repository
