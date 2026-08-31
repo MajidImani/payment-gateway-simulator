@@ -1,4 +1,5 @@
 using Hangfire;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using PaymentService.Application.Services;
 using PaymentService.Domain.Repositories;
@@ -8,11 +9,29 @@ using PaymentService.Infrastructure.Data;
 using PaymentService.Infrastructure.Data.Repositories;
 using PaymentService.Infrastructure.Data.UnitOfWork;
 using PaymentService.Presentation.Middleware;
+using Shared.Models;
 using Shared.RabbitMQ;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+    .ConfigureApiBehaviorOptions(options =>
+    {
+        options.InvalidModelStateResponseFactory = context =>
+        {
+            var message = string.Join(" | ",
+                context.ModelState.Values
+                    .SelectMany(v => v.Errors)
+                    .Select(e => string.IsNullOrWhiteSpace(e.ErrorMessage) ? e.Exception?.Message : e.ErrorMessage)
+                    .Where(m => !string.IsNullOrWhiteSpace(m)));
+
+            return new BadRequestObjectResult(new ApiResponse
+            {
+                IsSuccess = false,
+                Message = string.IsNullOrWhiteSpace(message) ? "درخواست نامعتبر است" : message!
+            });
+        };
+    });
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 

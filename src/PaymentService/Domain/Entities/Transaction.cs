@@ -1,4 +1,6 @@
+using System.Text.RegularExpressions;
 using Shared.Enums;
+using Shared.Validation;
 
 namespace PaymentService.Domain.Entities;
 
@@ -20,6 +22,10 @@ public class Transaction
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
     public string? AppCode { get; set; }
+
+    private static readonly Regex IranianMobileRegex = new(
+        ValidationPatterns.IranianMobile,
+        RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
     /// <summary>
     /// Domain Business Logic: Check if transaction has expired
@@ -76,17 +82,25 @@ public class Transaction
     /// </summary>
     public static void ValidateCreationData(string terminalNo, decimal amount, string phoneNumber, string redirectUrl)
     {
+        if (string.IsNullOrWhiteSpace(terminalNo))
+            throw new ArgumentException("Terminal number cannot be empty");
+
         if (amount <= 0)
             throw new ArgumentException("Amount must be greater than 0");
 
         if (string.IsNullOrWhiteSpace(phoneNumber))
             throw new ArgumentException("Phone number cannot be empty");
 
+        if (!IranianMobileRegex.IsMatch(phoneNumber))
+            throw new ArgumentException("Phone number must be a valid Iranian mobile number");
+
         if (string.IsNullOrWhiteSpace(redirectUrl))
             throw new ArgumentException("Redirect URL cannot be empty");
 
-        if (string.IsNullOrWhiteSpace(terminalNo))
-            throw new ArgumentException("Terminal number cannot be empty");
+        if (!Uri.TryCreate(redirectUrl, UriKind.Absolute, out var uri)
+            || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps)
+            || string.IsNullOrWhiteSpace(uri.Host))
+            throw new ArgumentException("Redirect URL must be a valid HTTP or HTTPS address");
     }
 
     /// <summary>

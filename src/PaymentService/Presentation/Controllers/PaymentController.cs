@@ -29,7 +29,7 @@ public class PaymentController : ControllerBase
     {
         if (!ModelState.IsValid)
         {
-            return BadRequest(new ApiResponse { IsSuccess = false, Message = "درخواست نامعتبر است" });
+            return BadRequest(new ApiResponse { IsSuccess = false, Message = GetModelStateError() });
         }
 
         var response = await _paymentService.GetTokenAsync(request);
@@ -65,6 +65,15 @@ public class PaymentController : ControllerBase
     [HttpPost("verify")]
     public async Task<IActionResult> Verify([FromBody] VerifyRequest request)
     {
+        if (!ModelState.IsValid)
+        {
+            return BadRequest(new VerifyResponse
+            {
+                IsSuccess = false,
+                Message = GetModelStateError()
+            });
+        }
+
         if (request.Token == Guid.Empty)
         {
             return BadRequest(new VerifyResponse
@@ -88,5 +97,16 @@ public class PaymentController : ControllerBase
         }
 
         return Ok(new ApiResponse { IsSuccess = true, Message = "وضعیت با موفقیت به روزرسانی شد" });
+    }
+
+    private string GetModelStateError()
+    {
+        var message = string.Join(" | ",
+            ModelState.Values
+                .SelectMany(v => v.Errors)
+                .Select(e => string.IsNullOrWhiteSpace(e.ErrorMessage) ? e.Exception?.Message : e.ErrorMessage)
+                .Where(m => !string.IsNullOrWhiteSpace(m)));
+
+        return string.IsNullOrWhiteSpace(message) ? "درخواست نامعتبر است" : message!;
     }
 }
